@@ -4,13 +4,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import ru.fefu.task_2.ui.screens.HistoryScreen
+import ru.fefu.task_2.ui.screens.HomeScreen
+import ru.fefu.task_2.ui.screens.InputScreen
+import ru.fefu.task_2.ui.screens.ResultScreen
 import ru.fefu.task_2.ui.theme.Task2Theme
 
 class MainActivity : ComponentActivity() {
@@ -19,29 +24,62 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Task2Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                val navController = rememberNavController()
+                val viewModel: SplitViewModel = viewModel()
+                val uiState by viewModel.uiState.collectAsState()
+
+                NavHost(navController = navController, startDestination = "home") {
+                    composable("home") {
+                        HomeScreen(
+                            onStartClick = { navController.navigate("input") }
+                        )
+                    }
+                    composable("input") {
+                        InputScreen(
+                            uiState = uiState,
+                            onTotalChange = viewModel::onTotalChange,
+                            onPeopleChange = viewModel::onPeopleChange,
+                            onTipChange = viewModel::onTipChange,
+                            onCalculate = {
+                                val id = viewModel.calculate()
+                                if (id != null) {
+                                    navController.navigate("result/$id")
+                                }
+                            },
+                            onHistoryClick = { navController.navigate("history") }
+                        )
+                    }
+                    composable(
+                        route = "result/{calcId}",
+                        arguments = listOf(navArgument("calcId") { type = NavType.StringType })
+                    ) { backStackEntry ->
+                        val calcId = backStackEntry.arguments?.getString("calcId")
+                        val calculation = calcId?.let { viewModel.getCalculation(it) }
+
+                        if (calculation != null) {
+                            ResultScreen(
+                                calculation = calculation,
+                                onBackToEdit = { navController.popBackStack() },
+                                onNewCalculation = {
+                                    viewModel.resetInput()
+                                    navController.popBackStack("input", inclusive = false)
+                                }
+                            )
+                        } else {
+                            navController.popBackStack()
+                        }
+                    }
+                    composable("history") {
+                        HistoryScreen(
+                            history = uiState.history,
+                            onSelectCalculation = { id ->
+                                navController.navigate("result/$id")
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    Task2Theme {
-        Greeting("Android")
     }
 }
