@@ -54,7 +54,7 @@ fun HistoryScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(history) { item ->
+            items(history, key = { it.id }) { item ->
                 Card(
                     onClick = { onSelectCalculation(item.id) },
                     modifier = Modifier.fillMaxWidth()

@@ -94,7 +94,7 @@ fun InputScreen(
 
             Button(
                 onClick = onCalculate,
-                enabled = uiState.totalInput.isNotEmpty() &&
+                enabled = uiState.totalInput.toDoubleOrNull() != null &&
                         uiState.peopleInput.toIntOrNull()?.let { it > 0 } == true,
                 modifier = Modifier
                     .fillMaxWidth()

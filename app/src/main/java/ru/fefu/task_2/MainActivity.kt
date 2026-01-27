@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
             Task2Theme {
                 val navController = rememberNavController()
                 val viewModel: SplitViewModel = viewModel()
-                val uiState by viewModel.uiState.collectAsState()
+                val uiState = viewModel.uiState
 
                 NavHost(navController = navController, startDestination = "home") {
                     composable("home") {

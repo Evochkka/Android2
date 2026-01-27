@@ -1,10 +1,10 @@
 package ru.fefu.task_2
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import java.math.BigDecimal
 
 data class SplitUiState(
     val totalInput: String = "",
@@ -14,50 +14,60 @@ data class SplitUiState(
 )
 
 class SplitViewModel : ViewModel() {
-    private val _uiState = MutableStateFlow(SplitUiState())
-    val uiState: StateFlow<SplitUiState> = _uiState.asStateFlow()
+    var uiState by mutableStateOf(SplitUiState())
+        private set
 
     fun onTotalChange(newTotal: String) {
-        if (newTotal.all { it.isDigit() || it == '.' }) {
-            _uiState.update { it.copy(totalInput = newTotal) }
+        if (newTotal.count { it == '.' } <= 1 && newTotal.all { it.isDigit() || it == '.' }) {
+            uiState = uiState.copy(totalInput = newTotal)
         }
     }
 
     fun onPeopleChange(newPeople: String) {
         if (newPeople.all { it.isDigit() }) {
-            _uiState.update { it.copy(peopleInput = newPeople) }
+            uiState = uiState.copy(peopleInput = newPeople)
         }
     }
 
     fun onTipChange(newTip: Float) {
-        _uiState.update { it.copy(tipInput = newTip) }
+        uiState = uiState.copy(tipInput = newTip)
     }
 
     fun calculate(): String? {
-        val total = _uiState.value.totalInput.toDoubleOrNull()
-        val people = _uiState.value.peopleInput.toIntOrNull()
-        val tip = _uiState.value.tipInput.toDouble()
+        val totalStr = uiState.totalInput
+        val peopleStr = uiState.peopleInput
+        val tip = uiState.tipInput
+
+        if (totalStr.isBlank() || totalStr == "." || peopleStr.isBlank()) return null
+
+        val total = try {
+            BigDecimal(totalStr)
+        } catch (e: NumberFormatException) {
+            null
+        }
+
+        val people = peopleStr.toIntOrNull()
 
         if (total != null && people != null && people > 0) {
             val calculation = Calculation(
                 totalAmount = total,
                 peopleCount = people,
-                tipPercent = tip
+                tipPercent = BigDecimal(tip.toDouble())
             )
-            _uiState.update {
-                val newHistory = (listOf(calculation) + it.history).take(5)
-                it.copy(history = newHistory)
-            }
+            
+            val newHistory = (listOf(calculation) + uiState.history).take(5)
+            uiState = uiState.copy(history = newHistory)
+            
             return calculation.id
         }
         return null
     }
 
     fun getCalculation(id: String): Calculation? {
-        return _uiState.value.history.find { it.id == id }
+        return uiState.history.find { it.id == id }
     }
 
     fun resetInput() {
-        _uiState.update { it.copy(totalInput = "", peopleInput = "", tipInput = 10f) }
+        uiState = uiState.copy(totalInput = "", peopleInput = "", tipInput = 10f)
     }
 }
